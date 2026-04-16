@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Helmet IoT</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f8f7f4;color:#2c2c2a;padding:16px}
+h1{font-size:22px;font-weight:500;margin-bottom:4px}
+.sub{font-size:13px;color:#5f5e5a;margin-bottom:18px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid #d3d1c7;padding-bottom:0;margin-bottom:20px}
+.tab{padding:7px 15px;font-size:13px;cursor:pointer;border:none;background:none;color:#5f5e5a;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:sans-serif}
+.tab.on{color:#2c2c2a;font-weight:500;border-bottom:2px solid #2c2c2a}
+.tab:hover:not(.on){color:#2c2c2a}
+.panel{display:none}.panel.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #d3d1c7}
+th{text-align:left;padding:9px 12px;font-weight:500;font-size:11px;background:#f1efe8;border-bottom:1px solid #d3d1c7;color:#5f5e5a;text-transform:uppercase;letter-spacing:.4px}
+td{padding:8px 12px;border-bottom:1px solid #e8e6df;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+code{font-family:monospace;font-size:12px;background:#f1efe8;padding:2px 6px;border-radius:3px;color:#3c3489}
+.bd{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:500}
+.bi{background:#e6f1fb;color:#185fa5}.ba{background:#faeeda;color:#854f0b}
+.bt{background:#e1f5ee;color:#0f6e56}.bp{background:#eeedfe;color:#534ab7}
+.bc{background:#faece7;color:#993c1d}
+.note{font-size:12px;color:#5f5e5a;margin-top:12px;padding:10px 14px;border-left:3px solid #ba7517;background:#faeeda;border-radius:0 6px 6px 0}
+.code-wrap{background:#1e1e2e;border-radius:10px;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#181825;border-bottom:1px solid #313244}
+.code-head span{font-size:12px;color:#a6adc8;font-family:monospace}
+.copy-btn{font-size:12px;padding:4px 12px;cursor:pointer;border-radius:4px;border:1px solid #45475a;background:transparent;color:#a6adc8;font-family:sans-serif}
+.copy-btn:hover{background:#313244;color:#cdd6f4}
+pre{padding:16px;overflow:auto;font-size:12px;line-height:1.7;font-family:monospace;color:#cdd6f4;max-height:600px;margin:0;white-space:pre}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.lib-card{background:#fff;border:1px solid #d3d1c7;border-radius:8px;padding:12px 14px}
+.lib-name{font-size:13px;font-weight:500;margin-bottom:3px}
+.lib-desc{font-size:12px;color:#5f5e5a}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}
+.feat{background:#fff;border:1px solid #d3d1c7;border-radius:8px;padding:12px 14px}
+.feat-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.feat-desc{font-size:12px;color:#5f5e5a;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Smart Helmet — IoT Safety System</h1>
+<p class="sub">ESP32 · Accident Detection · Ignition Lock · Emergency SOS via SIM800L</p>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw('circuit',this)">Circuit Diagram</button>
+  <button class="tab" onclick="sw('wiring',this)">Wiring Table</button>
+  <button class="tab" onclick="sw('code',this)">Arduino Code</button>
+  <button class="tab" onclick="sw('libs',this)">Libraries & Setup</button>
+</div>
+
+<!-- ========= CIRCUIT DIAGRAM ========= -->
+<div id="p-circuit" class="panel on">
+<svg width="100%" viewBox="0 0 680 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- I2C bridge (dashed) -->
+  <line x1="265" y1="120" x2="415" y2="120" stroke="#EF9F27" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="340" y="113" text-anchor="middle" font-size="11" fill="#854f0b" font-family="sans-serif">shared I2C bus</text>
+
+  <!-- OLED wire (amber) -->
+  <line x1="265" y1="80" x2="265" y2="160" stroke="#EF9F27" stroke-width="1.5" marker-end="url(#ar)"/>
+  <!-- MPU6050 wire (amber) -->
+  <line x1="415" y1="80" x2="415" y2="160" stroke="#EF9F27" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- Pin labels at ESP32 top edge -->
+  <text x="252" y="155" text-anchor="end" font-size="10" fill="#854f0b" font-family="monospace">21/22</text>
+  <text x="428" y="155" text-anchor="start" font-size="10" fill="#854f0b" font-family="monospace">21/22</text>
+
+  <!-- IR wire (blue) -->
+  <line x1="150" y1="213" x2="215" y2="213" stroke="#378ADD" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="183" y="208" text-anchor="middle" font-size="10" fill="#185fa5" font-family="monospace">GPIO 34</text>
+
+  <!-- Touch wire (blue) -->
+  <line x1="150" y1="318" x2="215" y2="318" stroke="#378ADD" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="183" y="313" text-anchor="middle" font-size="10" fill="#185fa5" font-family="monospace">GPIO 32</text>
+
+  <!-- Push Button wire (blue) -->
+  <line x1="150" y1="408" x2="215" y2="408" stroke="#378ADD" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="183" y="403" text-anchor="middle" font-size="10" fill="#185fa5" font-family="monospace">GPIO 35</text>
+
+  <!-- Relay wire (teal) -->
+  <line x1="465" y1="208" x2="530" y2="208" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="498" y="203" text-anchor="middle" font-size="10" fill="#0f6e56" font-family="monospace">GPIO 27</text>
+
+  <!-- Buzzer wire (teal) -->
+  <line x1="465" y1="308" x2="530" y2="308" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="498" y="303" text-anchor="middle" font-size="10" fill="#0f6e56" font-family="monospace">GPIO 25</text>
+
+  <!-- LED wire (teal) -->
+  <line x1="465" y1="408" x2="530" y2="408" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="498" y="403" text-anchor="middle" font-size="10" fill="#0f6e56" font-family="monospace">GPIO 26</text>
+
+  <!-- SIM800L UART wire (purple) -->
+  <line x1="340" y1="420" x2="340" y2="490" stroke="#7F77DD" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="346" y="458" text-anchor="start" font-size="10" fill="#534ab7" font-family="monospace">RX/TX 16/17</text>
+
+  <!-- Power wire (coral) L-shape -->
+  <polyline points="185,518 215,518 215,420" fill="none" stroke="#D85A30" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="183" y="514" text-anchor="end" font-size="10" fill="#993c1d" font-family="monospace">5V+GND</text>
+
+  <!-- ========== COMPONENT BOXES ========== -->
+
+  <!-- OLED SSD1306 (amber) -->
+  <rect x="200" y="30" width="130" height="50" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.8"/>
+  <text x="265" y="51" text-anchor="middle" font-size="13" font-weight="500" fill="#633806" font-family="sans-serif">OLED Display</text>
+  <text x="265" y="67" text-anchor="middle" font-size="11" fill="#854f0b" font-family="sans-serif">SSD1306 · 0x3C</text>
+
+  <!-- MPU6050 (amber) -->
+  <rect x="350" y="30" width="130" height="50" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.8"/>
+  <text x="415" y="51" text-anchor="middle" font-size="13" font-weight="500" fill="#633806" font-family="sans-serif">MPU6050</text>
+  <text x="415" y="67" text-anchor="middle" font-size="11" fill="#854f0b" font-family="sans-serif">Gyro + Accel · 0x68</text>
+
+  <!-- ESP32 (gray center) -->
+  <rect x="215" y="160" width="250" height="260" rx="14" fill="#D3D1C7" stroke="#5f5e5a" stroke-width="1"/>
+  <text x="340" y="196" text-anchor="middle" font-size="18" font-weight="500" fill="#2c2c2a" font-family="sans-serif">ESP32</text>
+  <line x1="225" y1="204" x2="455" y2="204" stroke="#888780" stroke-width="0.5"/>
+  <text x="340" y="222" text-anchor="middle" font-size="11" fill="#444441" font-family="sans-serif">240 MHz Dual Core</text>
+  <text x="340" y="238" text-anchor="middle" font-size="11" fill="#444441" font-family="sans-serif">WiFi · BT · 3.3V Logic</text>
+  <text x="340" y="266" text-anchor="middle" font-size="10" fill="#5f5e5a" font-family="monospace">I2C : GPIO 21 (SDA) / 22 (SCL)</text>
+  <text x="340" y="282" text-anchor="middle" font-size="10" fill="#5f5e5a" font-family="monospace">IN  : GPIO 34 / 32 / 35</text>
+  <text x="340" y="298" text-anchor="middle" font-size="10" fill="#5f5e5a" font-family="monospace">OUT : GPIO 27 / 25 / 26</text>
+  <text x="340" y="314" text-anchor="middle" font-size="10" fill="#5f5e5a" font-family="monospace">UART2 : GPIO 16 (RX) / 17 (TX)</text>
+  <rect x="235" y="338" width="210" height="28" rx="6" fill="#888780" opacity="0.2"/>
+  <text x="340" y="356" text-anchor="middle" font-size="10" fill="#2c2c2a" font-family="sans-serif">3.3V out → OLED, MPU, Touch</text>
+  <text x="340" y="398" text-anchor="middle" font-size="10" fill="#5f5e5a" font-family="sans-serif">VIN 5V (from boost)</text>
+
+  <!-- IR Sensor (blue) -->
+  <rect x="20" y="190" width="130" height="46" rx="8" fill="#E6F1FB" stroke="#185fa5" stroke-width="0.8"/>
+  <text x="85" y="209" text-anchor="middle" font-size="13" font-weight="500" fill="#0c447c" font-family="sans-serif">IR Sensor</text>
+  <text x="85" y="225" text-anchor="middle" font-size="11" fill="#185fa5" font-family="sans-serif">Helmet detection</text>
+
+  <!-- Touch Sensor (blue) -->
+  <rect x="20" y="295" width="130" height="46" rx="8" fill="#E6F1FB" stroke="#185fa5" stroke-width="0.8"/>
+  <text x="85" y="314" text-anchor="middle" font-size="13" font-weight="500" fill="#0c447c" font-family="sans-serif">Touch Sensor</text>
+  <text x="85" y="330" text-anchor="middle" font-size="11" fill="#185fa5" font-family="sans-serif">Mode toggle</text>
+
+  <!-- Push Button (blue) -->
+  <rect x="20" y="385" width="130" height="46" rx="8" fill="#E6F1FB" stroke="#185fa5" stroke-width="0.8"/>
+  <text x="85" y="404" text-anchor="middle" font-size="13" font-weight="500" fill="#0c447c" font-family="sans-serif">Push Button</text>
+  <text x="85" y="420" text-anchor="middle" font-size="11" fill="#185fa5" font-family="sans-serif">SOS cancel</text>
+
+  <!-- Relay (teal) -->
+  <rect x="530" y="185" width="130" height="46" rx="8" fill="#E1F5EE" stroke="#0f6e56" stroke-width="0.8"/>
+  <text x="595" y="204" text-anchor="middle" font-size="13" font-weight="500" fill="#085041" font-family="sans-serif">Relay Module</text>
+  <text x="595" y="220" text-anchor="middle" font-size="11" fill="#0f6e56" font-family="sans-serif">Ignition lock</text>
+
+  <!-- Buzzer (teal) -->
+  <rect x="530" y="285" width="130" height="46" rx="8" fill="#E1F5EE" stroke="#0f6e56" stroke-width="0.8"/>
+  <text x="595" y="304" text-anchor="middle" font-size="13" font-weight="500" fill="#085041" font-family="sans-serif">Buzzer</text>
+  <text x="595" y="320" text-anchor="middle" font-size="11" fill="#0f6e56" font-family="sans-serif">Alerts + SOS beep</text>
+
+  <!-- LED (teal) -->
+  <rect x="530" y="385" width="130" height="46" rx="8" fill="#E1F5EE" stroke="#0f6e56" stroke-width="0.8"/>
+  <text x="595" y="404" text-anchor="middle" font-size="13" font-weight="500" fill="#085041" font-family="sans-serif">LED Indicator</text>
+  <text x="595" y="420" text-anchor="middle" font-size="11" fill="#0f6e56" font-family="sans-serif">Status light</text>
+
+  <!-- SIM800L (purple) -->
+  <rect x="220" y="490" width="240" height="58" rx="8" fill="#EEEDFE" stroke="#534ab7" stroke-width="0.8"/>
+  <text x="340" y="513" text-anchor="middle" font-size="14" font-weight="500" fill="#26215c" font-family="sans-serif">SIM800L GSM</text>
+  <text x="340" y="531" text-anchor="middle" font-size="11" fill="#534ab7" font-family="sans-serif">Emergency SMS + Call · 3.7V direct</text>
+
+  <!-- Power System (coral) -->
+  <rect x="15" y="480" width="170" height="82" rx="8" fill="#FAECE7" stroke="#993c1d" stroke-width="0.8"/>
+  <text x="100" y="500" text-anchor="middle" font-size="13" font-weight="500" fill="#4a1b0c" font-family="sans-serif">Power System</text>
+  <text x="100" y="516" text-anchor="middle" font-size="11" fill="#993c1d" font-family="sans-serif">3.7V Li-ion Battery</text>
+  <text x="100" y="530" text-anchor="middle" font-size="11" fill="#993c1d" font-family="sans-serif">TP4056 Charger</text>
+  <text x="100" y="545" text-anchor="middle" font-size="11" fill="#993c1d" font-family="sans-serif">MT3608 → 5V Boost</text>
+
+  <!-- LEGEND -->
+  <line x1="20" y1="576" x2="42" y2="576" stroke="#EF9F27" stroke-width="2.5"/>
+  <text x="46" y="580" font-size="11" fill="#854f0b" font-family="sans-serif">I2C</text>
+  <line x1="85" y1="576" x2="107" y2="576" stroke="#378ADD" stroke-width="2.5"/>
+  <text x="111" y="580" font-size="11" fill="#185fa5" font-family="sans-serif">Digital In</text>
+  <line x1="176" y1="576" x2="198" y2="576" stroke="#1D9E75" stroke-width="2.5"/>
+  <text x="202" y="580" font-size="11" fill="#0f6e56" font-family="sans-serif">Digital Out</text>
+  <line x1="272" y1="576" x2="294" y2="576" stroke="#7F77DD" stroke-width="2.5"/>
+  <text x="298" y="580" font-size="11" fill="#534ab7" font-family="sans-serif">UART</text>
+  <line x1="348" y1="576" x2="370" y2="576" stroke="#D85A30" stroke-width="2.5"/>
+  <text x="374" y="580" font-size="11" fill="#993c1d" font-family="sans-serif">Power</text>
+</svg>
+<p style="font-size:12px;color:#888780;margin-top:6px">Note: SIM800L ko battery se directly connect karo (3.7V, 2A peak). ESP32 ko 5V boost se.</p>
+</div>
+
+<!-- ========= WIRING TABLE ========= -->
+<div id="p-wiring" class="panel">
+<table>
+  <thead><tr><th>Component</th><th>Pin</th><th>ESP32 GPIO</th><th>Notes</th><th>Type</th></tr></thead>
+  <tbody>
+    <tr><td><strong>OLED SSD1306</strong></td><td>SDA</td><td><code>GPIO 21</code></td><td>I2C shared bus · Address 0x3C</td><td><span class="bd ba">I2C</span></td></tr>
+    <tr><td></td><td>SCL</td><td><code>GPIO 22</code></td><td>3.3V powered</td><td><span class="bd ba">I2C</span></td></tr>
+    <tr><td><strong>MPU6050 Gyro</strong></td><td>SDA</td><td><code>GPIO 21</code></td><td>Same I2C bus · Address 0x68</td><td><span class="bd ba">I2C</span></td></tr>
+    <tr><td></td><td>SCL</td><td><code>GPIO 22</code></td><td>INT pin → GPIO 33 (optional)</td><td><span class="bd ba">I2C</span></td></tr>
+    <tr><td><strong>IR Sensor</strong></td><td>OUT</td><td><code>GPIO 34</code></td><td>Input-only pin · Active LOW · 5V powered</td><td><span class="bd bi">Digital In</span></td></tr>
+    <tr><td><strong>Touch Sensor</strong></td><td>OUT</td><td><code>GPIO 32</code></td><td>3.3V powered · or use T9 ESP32 touch</td><td><span class="bd bi">Digital In</span></td></tr>
+    <tr><td><strong>Push Button</strong></td><td>OUT</td><td><code>GPIO 35</code></td><td>INPUT_PULLUP · one leg GND · active LOW</td><td><span class="bd bi">Digital In</span></td></tr>
+    <tr><td><strong>Relay Module</strong></td><td>IN</td><td><code>GPIO 27</code></td><td>LOW=locked · HIGH=unlocked · 5V VCC</td><td><span class="bd bt">Digital Out</span></td></tr>
+    <tr><td><strong>Buzzer</strong></td><td>+</td><td><code>GPIO 25</code></td><td>100Ω series resistor recommended</td><td><span class="bd bt">Digital Out</span></td></tr>
+    <tr><td><strong>LED</strong></td><td>+</td><td><code>GPIO 26</code></td><td>220Ω series resistor · anode side</td><td><span class="bd bt">Digital Out</span></td></tr>
+    <tr><td><strong>SIM800L</strong></td><td>RXD</td><td><code>GPIO 17</code> (TX2)</td><td>ESP32 TX2 → SIM RXD</td><td><span class="bd bp">UART2</span></td></tr>
+    <tr><td></td><td>TXD</td><td><code>GPIO 16</code> (RX2)</td><td>ESP32 RX2 ← SIM TXD · 3.3V direct OK</td><td><span class="bd bp">UART2</span></td></tr>
+    <tr><td></td><td>VCC</td><td>Battery <strong>DIRECT 3.7V</strong></td><td>⚠ Needs 2A peak — 100μF cap parallel!</td><td><span class="bd bc">Power</span></td></tr>
+    <tr><td><strong>Switch</strong></td><td>—</td><td>Power line (VCC)</td><td>Battery + se pehle switch lagao</td><td><span class="bd bc">Power</span></td></tr>
+    <tr><td><strong>TP4056</strong></td><td>BAT+/BAT−</td><td>Battery terminals</td><td>USB-C se charge · B+ B− pins</td><td><span class="bd bc">Power</span></td></tr>
+    <tr><td><strong>MT3608 Boost</strong></td><td>IN</td><td>Battery 3.7V → OUT 5V</td><td>Adjust pot to 5V · 2A output</td><td><span class="bd bc">Power</span></td></tr>
+    <tr><td><strong>ESP32</strong></td><td>VIN</td><td>5V from boost</td><td>3.3V out → OLED, MPU6050, Touch</td><td><span class="bd bc">Power</span></td></tr>
+  </tbody>
+</table>
+<div class="note">⚠ <strong>SIM800L power:</strong> Battery se directly lena hai (3.7–4.2V), boost converter se nahi. 100μF electrolytic capacitor VCC–GND pe lagao. Bina capacitor ke SIM800L crash karega.</div>
+</div>
+
+<!-- ========= ARDUINO CODE ========= -->
+<div id="p-code" class="panel">
+<div class="code-wrap">
+  <div class="code-head">
+    <span>smart_helmet.ino</span>
+    <button class="copy-btn" id="cbtn" onclick="copyCode()">Copy Code</button>
+  </div>
+  <pre id="cblock"></pre>
+</div>
+</div>
+
+<!-- ========= LIBRARIES & SETUP ========= -->
+<div id="p-libs" class="panel">
+  <p style="font-size:13px;margin-bottom:14px;color:#5f5e5a">Arduino IDE mein ye libraries install karo (Tools → Manage Libraries):</p>
+  <div class="lib-grid">
+    <div class="lib-card">
+      <div class="lib-name">Adafruit SSD1306</div>
+      <div class="lib-desc">OLED display driver. Search: "Adafruit SSD1306" by Adafruit</div>
+    </div>
+    <div class="lib-card">
+      <div class="lib-name">Adafruit GFX Library</div>
+      <div class="lib-desc">Graphics primitives. Automatically installed with SSD1306</div>
+    </div>
+    <div class="lib-card">
+      <div class="lib-name">MPU6050 by Electronic Cats</div>
+      <div class="lib-desc">Search: "MPU6050" → select by Electronic Cats (jrowberg's version bhi chalega)</div>
+    </div>
+    <div class="lib-card">
+      <div class="lib-name">Wire.h (built-in)</div>
+      <div class="lib-desc">I2C communication. ESP32 Arduino core ke saath already included</div>
+    </div>
+    <div class="lib-card">
+      <div class="lib-name">HardwareSerial (built-in)</div>
+      <div class="lib-desc">UART2 for SIM800L. ESP32 Arduino core mein included</div>
+    </div>
+    <div class="lib-card">
+      <div class="lib-name">ESP32 Board Package</div>
+      <div class="lib-desc">File → Preferences → Board URL: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json</div>
+    </div>
+  </div>
+
+  <p style="font-size:13px;font-weight:500;margin:20px 0 10px">Project Features</p>
+  <div class="feature-grid">
+    <div class="feat"><div class="feat-title">🪖 Helmet Detection</div><div class="feat-desc">IR sensor detect karta hai ki helmet head pe hai ya nahi. Agar nahi — bike start nahi hogi.</div></div>
+    <div class="feat"><div class="feat-title">🔒 Ignition Lock</div><div class="feat-desc">Relay bike ke ignition circuit mein lagta hai. Helmet pehno → relay ON → bike start hogi.</div></div>
+    <div class="feat"><div class="feat-title">💥 Accident Detection</div><div class="feat-desc">MPU6050 g-force monitor karta hai. 2.8g se zyada impact → accident flag set hota hai.</div></div>
+    <div class="feat"><div class="feat-title">🆘 Auto SOS (30s)</div><div class="feat-desc">Accident ke baad 30 second countdown. Push button se cancel kar sakte ho. Nahi kiya → SMS + call jaata hai.</div></div>
+    <div class="feat"><div class="feat-title">📱 GSM Alert</div><div class="feat-desc">SIM800L se emergency number pe SMS bhejta hai aur call karta hai 15 seconds ke liye.</div></div>
+    <div class="feat"><div class="feat-title">📺 OLED Status</div><div class="feat-desc">Real-time status: helmet worn/off, bike locked/unlocked, SOS countdown, silent mode.</div></div>
+    <div class="feat"><div class="feat-title">🤫 Silent Mode</div><div class="feat-desc">Touch sensor se toggle karo — silent mode mein buzzer kaam nahi karta (raat ke liye).</div></div>
+    <div class="feat"><div class="feat-title">🔋 Smart Power</div><div class="feat-desc">TP4056 se USB charging, MT3608 boost se 5V, SIM800L ko direct battery 3.7V.</div></div>
+  </div>
+</div>
+
+<script>
+const CODE = `/*
+ * ================================================
+ *   SMART HELMET — IoT Safety System v1.0
+ * ================================================
+ * Board  : ESP32 (38-pin DevKit)
+ * Author : Smart Helmet Project
+ *
+ * FEATURES:
+ *  - Helmet worn detection (IR sensor → relay)
+ *  - Bike ignition lock (no helmet = no start)
+ *  - Accident detection (MPU6050 g-force)
+ *  - Auto SOS with 30s cancel window
+ *  - Emergency SMS + call via SIM800L
+ *  - OLED status display
+ *  - Touch sensor for silent mode toggle
+ *  - Push button for SOS cancel
+ *
+ * LIBRARIES NEEDED:
+ *  - Adafruit SSD1306
+ *  - Adafruit GFX Library
+ *  - MPU6050 (Electronic Cats)
+ * ================================================
+ */
+
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <MPU6050.h>
+#include <HardwareSerial.h>
+
+// ============ PIN DEFINITIONS ============
+#define PIN_IR        34   // IR Sensor OUT (input-only pin)
+#define PIN_TOUCH     32   // Touch Sensor OUT
+#define PIN_BTN       35   // Push Button (SOS cancel)
+#define PIN_BUZZER    25   // Buzzer +
+#define PIN_LED       26   // LED anode (220 ohm series)
+#define PIN_RELAY     27   // Relay IN (bike ignition)
+#define I2C_SDA       21   // I2C SDA — OLED + MPU6050
+#define I2C_SCL       22   // I2C SCL
+
+// SIM800L on UART2
+#define SIM_RX        16   // ESP32 RX2 ← SIM TXD
+#define SIM_TX        17   // ESP32 TX2 → SIM RXD
+
+// ============ CONFIG ============
+#define OLED_ADDR       0x3C
+#define ACCEL_THRESH    2.8f      // g-force = accident threshold
+#define SOS_DELAY       30000UL   // 30 sec countdown before SOS
+#define CALL_DURATION   15000UL   // 15 sec call length
+
+// ⚠ APNA EMERGENCY NUMBER YAHAN DALO:
+const char* EMRG_NUM = "+91XXXXXXXXXX";
+
+// ============ OBJECTS ============
+Adafruit_SSD1306 oled(128, 64, &Wire, -1);
+MPU6050 mpu;
+HardwareSerial gsm(2); // UART2
+
+// ============ STATE ============
+bool helmetOn   = false;
+bool accident   = false;
+bool sosDone    = false;
+bool silentMode = false;
+
+unsigned long crashTime    = 0;
+unsigned long lastWarnBeep = 0;
+unsigned long lastSOSTick  = 0;
+
+// =========================================
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(I2C_SDA, I2C_SCL);
+
+  // Pin setup
+  pinMode(PIN_IR,     INPUT);
+  pinMode(PIN_TOUCH,  INPUT);
+  pinMode(PIN_BTN,    INPUT_PULLUP);
+  pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_LED,    OUTPUT);
+  pinMode(PIN_RELAY,  OUTPUT);
+
+  // Start with bike LOCKED
+  digitalWrite(PIN_RELAY, LOW);
+  digitalWrite(PIN_LED,   LOW);
+  digitalWrite(PIN_BUZZER, LOW);
+
+  // OLED init
+  if (!oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
+    Serial.println("OLED fail!");
+    while(1); // Halt
+  }
+  showSplash();
+
+  // MPU6050 init (+-4g range => 8192 LSB/g)
+  mpu.initialize();
+  mpu.setFullScaleAccelRange(MPU6050_ACCEL_FS_4);
+  if (!mpu.testConnection()) {
+    Serial.println("MPU6050 not found!");
+  }
+
+  // SIM800L init
+  gsm.begin(9600, SERIAL_8N1, SIM_RX, SIM_TX);
+  delay(2000);
+  sendAT("AT");
+  sendAT("AT+CMGF=1"); // SMS text mode
+
+  Serial.println("=== Smart Helmet Ready ===");
+}
+
+// =========================================
+void loop() {
+  checkHelmet();
+  checkCrash();
+  checkTouch();
+  checkButton();
+  handleSOSCountdown();
+  drawDisplay();
+  delay(80);
+}
+
+// =========================================
+//  HELMET DETECTION
+// =========================================
+void checkHelmet() {
+  bool prev = helmetOn;
+  // IR sensor: LOW when helmet is worn (head blocks IR beam)
+  helmetOn = (digitalRead(PIN_IR) == LOW);
+
+  if (helmetOn && !prev) {
+    // Helmet just worn → unlock bike
+    digitalWrite(PIN_RELAY, HIGH);
+    digitalWrite(PIN_LED,   HIGH);
+    beep(1, 100, 880);
+    Serial.println("[HELMET] ON  → Bike UNLOCKED");
+
+  } else if (!helmetOn && prev) {
+    // Helmet removed → lock bike
+    digitalWrite(PIN_RELAY, LOW);
+    digitalWrite(PIN_LED,   LOW);
+    beep(3, 180, 440);
+    Serial.println("[HELMET] OFF → Bike LOCKED");
+  }
+
+  // Warning beep every 3 sec if helmet not worn
+  if (!helmetOn && millis() - lastWarnBeep > 3000) {
+    beep(1, 80, 440);
+    lastWarnBeep = millis();
+  }
+}
+
+// =========================================
+//  CRASH / ACCIDENT DETECTION
+// =========================================
+void checkCrash() {
+  if (accident) return; // Already in accident state
+
+  int16_t ax, ay, az, gx, gy, gz;
+  mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
+
+  // Convert raw to g-force (+-4g range => divide by 8192)
+  float gX = ax / 8192.0f;
+  float gY = ay / 8192.0f;
+  float gZ = az / 8192.0f;
+  float mag = sqrt(gX*gX + gY*gY + gZ*gZ);
+
+  if (mag > ACCEL_THRESH) {
+    accident  = true;
+    crashTime = millis();
+    sosDone   = false;
+    Serial.printf("[CRASH] G-force: %.2f\n", mag);
+    beep(5, 200, 1200); // Loud alert beeps
+  }
+}
+
+// =========================================
+//  SOS COUNTDOWN HANDLER
+// =========================================
+void handleSOSCountdown() {
+  if (!accident || sosDone) return;
+
+  unsigned long elapsed = millis() - crashTime;
+
+  // Tick beep every 1 second as countdown
+  if (millis() - lastSOSTick > 1000) {
+    tone(PIN_BUZZER, 1800, 80);
+    lastSOSTick = millis();
+  }
+
+  // After 30 seconds, auto-send SOS
+  if (elapsed >= SOS_DELAY) {
+    sendSOS();
+  }
+}
+
+// =========================================
+//  SEND EMERGENCY SOS
+// =========================================
+void sendSOS() {
+  sosDone = true;
+  noTone(PIN_BUZZER);
+  Serial.println("[SOS] Sending emergency alert...");
+
+  // --- Send SMS ---
+  gsm.print("AT+CMGS=\"");
+  gsm.print(EMRG_NUM);
+  gsm.println("\"");
+  delay(500);
+  gsm.print("EMERGENCY ALERT: Rider may have met with an accident. ");
+  gsm.print("Please check immediately. This is an automated alert from Smart Helmet System.");
+  gsm.write(26); // Ctrl+Z to send SMS
+  delay(3000);
+
+  // --- Make Voice Call ---
+  Serial.println("[SOS] Calling...");
+  gsm.print("ATD");
+  gsm.print(EMRG_NUM);
+  gsm.println(";");
+  delay(CALL_DURATION);
+  gsm.println("ATH"); // Hang up
+
+  beep(3, 400, 880);
+  Serial.println("[SOS] Complete.");
+}
+
+// =========================================
+//  TOUCH SENSOR — Silent Mode Toggle
+// =========================================
+void checkTouch() {
+  static bool prevTouch = false;
+  bool touched = digitalRead(PIN_TOUCH);
+
+  if (touched && !prevTouch) {
+    silentMode = !silentMode;
+    // Brief feedback beep (even in silent mode, first beep confirms)
+    tone(PIN_BUZZER, silentMode ? 660 : 880, 80);
+    Serial.printf("[TOUCH] Silent mode: %s\n", silentMode ? "ON" : "OFF");
+  }
+  prevTouch = touched;
+}
+
+// =========================================
+//  PUSH BUTTON — SOS Cancel
+// =========================================
+void checkButton() {
+  if (digitalRead(PIN_BTN) == LOW) {
+    if (accident && !sosDone) {
+      accident = false;
+      noTone(PIN_BUZZER);
+      Serial.println("[BTN] SOS Cancelled!");
+      beep(2, 100, 660);
+    }
+    delay(250); // Debounce
+  }
+}
+
+// =========================================
+//  OLED DISPLAY
+// =========================================
+void drawDisplay() {
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+
+  // --- Accident Alert Screen ---
+  if (accident && !sosDone) {
+    unsigned long rem = (SOS_DELAY - (millis() - crashTime)) / 1000;
+    oled.setTextSize(1);
+    oled.setCursor(15, 0);
+    oled.println("!! ACCIDENT ALERT !!");
+    oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+    oled.setCursor(0, 14);
+    oled.print("SOS sending in: ");
+    oled.setTextSize(2);
+    oled.setCursor(0, 26);
+    oled.print(rem);
+    oled.print(" sec");
+    oled.setTextSize(1);
+    oled.setCursor(0, 52);
+    oled.println("Press BTN to cancel");
+    return;
+  }
+
+  // --- SOS Sent Screen ---
+  if (sosDone) {
+    oled.setTextSize(1);
+    oled.setCursor(28, 4);
+    oled.println("[ SOS SENT ]");
+    oled.drawLine(0, 16, 127, 16, SSD1306_WHITE);
+    oled.setCursor(0, 22);
+    oled.println("Help is on the way.");
+    oled.setCursor(0, 36);
+    oled.print("Alerted: ");
+    oled.println(EMRG_NUM);
+    oled.setCursor(0, 52);
+    oled.println("Stay calm, stay safe.");
+    return;
+  }
+
+  // --- Normal Status Screen ---
+  oled.setTextSize(1);
+  oled.setCursor(20, 0);
+  oled.println("[ SMART HELMET ]");
+  oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+
+  oled.setCursor(0, 15);
+  oled.print("Helmet : ");
+  oled.println(helmetOn ? "WORN  OK" : "NOT WORN");
+
+  oled.setCursor(0, 27);
+  oled.print("Bike   : ");
+  oled.println(helmetOn ? "UNLOCKED" : "LOCKED");
+
+  oled.setCursor(0, 39);
+  oled.print("Sound  : ");
+  oled.println(silentMode ? "MUTED" : "ON");
+
+  oled.setCursor(0, 52);
+  oled.setTextSize(1);
+  if (!helmetOn) {
+    oled.println("** Wear helmet first **");
+  } else {
+    oled.println("Safe riding!");
+  }
+  oled.display();
+}
+
+// =========================================
+//  HELPERS
+// =========================================
+void beep(int count, int durationMs, int freq) {
+  if (silentMode) return;
+  for (int i = 0; i < count; i++) {
+    tone(PIN_BUZZER, freq, durationMs);
+    delay(durationMs + 60);
+  }
+}
+
+void showSplash() {
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(2);
+  oled.setCursor(10, 6);  oled.println("SMART");
+  oled.setCursor(10, 30); oled.println("HELMET");
+  oled.setTextSize(1);
+  oled.setCursor(46, 54); oled.println("v1.0");
+  oled.display();
+  delay(2500);
+  oled.clearDisplay();
+  oled.display();
+}
+
+String sendAT(String cmd) {
+  gsm.println(cmd);
+  delay(600);
+  String response = "";
+  while (gsm.available()) {
+    response += (char)gsm.read();
+  }
+  Serial.println("[GSM] " + cmd + " => " + response);
+  return response;
+}`;
+
+document.getElementById('cblock').textContent = CODE;
+
+function sw(id, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.getElementById('p-' + id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(document.getElementById('cblock').textContent)
+    .then(() => {
+      const b = document.getElementById('cbtn');
+      b.textContent = 'Copied!';
+      setTimeout(() => b.textContent = 'Copy Code', 2000);
+    });
+}
+</script>
+</body>
+</html>
